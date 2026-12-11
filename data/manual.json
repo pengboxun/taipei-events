@@ -1,0 +1,15 @@
+{
+ "note": "Add your own events here. Copy the example, change it, and commit. Dates are YYYY-MM-DD. cat is one of: music, theatre, dance, family, exhibition, festival, market, nightlife, sports, talk, other. free is true, false or null. url is optional and must start with https://. The site rebuilds in a few minutes.",
+ "example": {
+  "title": "Example: Friday jazz night",
+  "start": "2026-12-18",
+  "end": "2026-12-18",
+  "place": "Some bar",
+  "dist": "大安區",
+  "cat": "music",
+  "free": false,
+  "price": "NT$300",
+  "url": ""
+ },
+ "events": []
+}

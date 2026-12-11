@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taipei events</title>
+<meta name="description" content="Concerts, theatre, shows, markets and exhibitions in Taipei, in one place. Updated daily.">
+<style>
+:root{color-scheme:light dark;
+--paper:light-dark(#fbfaf7,#141312);--card:light-dark(#ffffff,#1d1c1a);--ink:light-dark(#191714,#f1eee8);
+--muted:light-dark(#5e5a53,#a9a49b);--line:light-dark(#e4e0d8,#34312d);--red:light-dark(#d23a22,#ff7a5f);
+--red-soft:light-dark(#fde9e4,#3a1f19);--jade:light-dark(#0f6e60,#5fd0bc);--jade-soft:light-dark(#e1f2ee,#12312c);
+--chip:light-dark(#f1eee8,#26241f);
+font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.45}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--red)}
+.sub{color:var(--muted);margin:6px 0 0;font-size:14px}
+.tools{display:flex;gap:8px}
+button,select,input{font:inherit;color:inherit}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.ribbon{display:flex;gap:6px;overflow-x:auto;padding:16px 0 6px;scrollbar-width:thin}
+.day{flex:0 0 auto;width:58px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 4px 8px;text-align:center;cursor:pointer}
+.day .dw{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.day .dn{font-size:20px;font-weight:700;line-height:1.2}
+.day .bar{height:4px;border-radius:2px;background:var(--red);margin:4px auto 2px;opacity:.85}
+.day .ct{font-size:11px;color:var(--muted)}
+.day.we .dw{color:var(--red)}
+.day[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.day[aria-pressed=true] .dw,.day[aria-pressed=true] .ct{color:#fff}
+.day[aria-pressed=true] .bar{background:#fff}
+.filters{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lab{font-size:12px;color:var(--muted);width:64px;flex:0 0 auto}
+.chip{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px}
+select{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:7px 8px}
+.count{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px;font-size:14px;color:var(--muted);gap:8px;flex-wrap:wrap}
+.linkbtn{background:none;border:0;color:var(--red);cursor:pointer;padding:0;font-size:14px;text-decoration:underline}
+.list{display:grid;gap:10px}
+.ev{display:grid;grid-template-columns:62px 1fr;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.badge{text-align:center;border-radius:10px;background:var(--red-soft);padding:6px 2px;align-self:start}
+.badge .m{font-size:11px;text-transform:uppercase;color:var(--red);font-weight:700;letter-spacing:.05em}
+.badge .d{font-size:22px;font-weight:800;line-height:1.1}
+.badge .w{font-size:11px;color:var(--muted)}
+.badge.range{background:var(--jade-soft)}.badge.range .m{color:var(--jade)}
+.ev h3{margin:0;font-size:16px;line-height:1.3}
+.ev .alt{color:var(--muted);font-size:13px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--muted)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.tag{font-size:12px;border-radius:6px;padding:2px 7px;background:var(--chip)}
+.tag.free{background:var(--jade-soft);color:var(--jade);font-weight:600}
+.tag.mine{background:var(--red-soft);color:var(--red);font-weight:600}
+.ev a{color:var(--red);font-size:13px;font-weight:600}
+.more{font-size:12px;color:var(--muted)}
+.del{border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;padding:0}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;border:1px dashed var(--line);border-radius:14px}
+details.add{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+details.add summary{cursor:pointer;font-weight:700;font-size:16px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+form label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+form input,form select{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;color:var(--ink);font-size:15px}
+form .full{grid-column:1/-1}
+.submit{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;justify-self:start}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0}
+footer{margin-top:28px;font-size:12px;color:var(--muted);line-height:1.6}
+@media (max-width:560px){h1{font-size:25px}.lab{width:100%}form{grid-template-columns:1fr}.ev{grid-template-columns:54px 1fr;gap:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Taipei <span>events</span> <small style="font-size:.55em;color:var(--muted);font-weight:500">台北活動</small></h1>
+    <p class="sub" id="sub">Concerts, theatre, shows and exhibitions in one place.</p>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Language">
+      <button id="lang-en" aria-pressed="true">EN</button><button id="lang-zh" aria-pressed="false">中文</button>
+    </div>
+  </div>
+</header>
+
+<div class="ribbon" id="ribbon" aria-label="Next two weeks"></div>
+
+<section class="filters" aria-label="Filters">
+  <div class="row"><span class="lab" data-i="when">When</span><span id="when" class="row"></span></div>
+  <div class="row"><span class="lab" data-i="what">What</span><span id="cats" class="row"></span></div>
+  <div class="row"><span class="lab" data-i="more">More</span>
+    <select id="price" aria-label="Price"></select>
+    <select id="area" aria-label="District"></select>
+    <input id="q" class="search" type="search" placeholder="Search title or venue">
+  </div>
+</section>
+
+<div class="count"><span id="count"></span><button class="linkbtn" id="reset" hidden></button></div>
+<div class="list" id="list"></div>
+
+<details class="add" id="addbox">
+  <summary data-i="addTitle">Add an event</summary>
+  <p class="note" id="storeNote"></p>
+  <form id="addform" autocomplete="off">
+    <label class="full"><span data-i="fTitle">Title</span><input name="title" required maxlength="140"></label>
+    <label><span data-i="fStart">Date</span><input name="start" type="date" required></label>
+    <label><span data-i="fEnd">Last day (optional)</span><input name="end" type="date"></label>
+    <label class="full"><span data-i="fPlace">Place</span><input name="place" required maxlength="120"></label>
+    <label><span data-i="fArea">District</span><select name="dist" id="fdist"></select></label>
+    <label><span data-i="fCat">Category</span><select name="cat" id="fcat"></select></label>
+    <label class="full"><span data-i="fLink">Link (https://…)</span><input name="link" type="url" maxlength="500" placeholder="https://"></label>
+    <label><span data-i="fPrice">Price</span><select name="free"><option value="">?</option><option value="1" data-i="free">Free</option><option value="0" data-i="paid">Ticketed</option></select></label>
+    <div class="full"><button class="submit" type="submit" data-i="save">Save event</button> <span class="note" id="saveMsg" role="status"></span></div>
+  </form>
+</details>
+
+<footer id="foot"></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const DIST={"中正區":"Zhongzheng","大同區":"Datong","中山區":"Zhongshan","松山區":"Songshan","大安區":"Da'an","萬華區":"Wanhua","信義區":"Xinyi","士林區":"Shilin","北投區":"Beitou","內湖區":"Neihu","南港區":"Nangang","文山區":"Wenshan"};
+const CATS=[["music","Music","音樂"],["theatre","Theatre & comedy","戲劇・喜劇"],["dance","Dance","舞蹈"],["family","Kids & family","親子"],["exhibition","Exhibitions","展覽"],["festival","Festivals & lights","節慶・燈飾"],["market","Markets","市集"],["nightlife","Clubs & DJs","夜店・DJ"],["sports","Sports","運動"],["talk","Talks","講座"],["other","Other","其他"]];
+const T={
+ en:{sub:"Concerts, theatre, shows and exhibitions in one place.",when:"When",what:"What",more:"More",all:"All",today:"Today",tomorrow:"Tomorrow",weekend:"This weekend",week:"Next 7 days",month:"Next 30 days",anyPrice:"Free or ticketed",free:"Free",paid:"Ticketed",anyArea:"All districts",search:"Search title or venue",
+  found:n=>n===1?"1 event":n+" events",reset:"Clear filters",empty:"Nothing matches. Try another day or clear the filters.",lookup:"Look it up",details:"Event page",open:"Open link",until:"until",ongoing:"On now",more:n=>"+"+n+" more dates",
+  addTitle:"Add an event (saved on this device)",fTitle:"Title",fStart:"Date",fEnd:"Last day (optional)",fPlace:"Place",fArea:"District",fCat:"Category",fLink:"Link (https://…)",fPrice:"Price",save:"Save event",saved:"Saved.",added:"Added by you",del:"Remove",
+  shared:"Events you add are saved with this page, so anyone you share it with as a contributor sees them and can add their own.",local:"Events you add are saved in this browser only.",loading:"Connecting to saved events…",fail:"Couldn't save that. Try again.",badLink:"Links must start with https://",
+  foot:d=>"Updated "+d+" from the Ministry of Culture arts feed and the Culture Express Taipei feed (refreshed daily), plus Taipei blog round-ups and hand-added events, each tagged with its source. Check times and tickets with the organiser before you go.",otherArea:"Other / not sure"},
+ zh:{sub:"音樂會、戲劇、演出、展覽，一次看完。",when:"時間",what:"類型",more:"更多",all:"全部",today:"今天",tomorrow:"明天",weekend:"這個週末",week:"未來 7 天",month:"未來 30 天",anyPrice:"免費或售票",free:"免費",paid:"售票",anyArea:"所有行政區",search:"搜尋活動或場地",
+  found:n=>n+" 個活動",reset:"清除篩選",empty:"沒有符合的活動，換一天或清除篩選看看。",lookup:"搜尋",details:"活動頁面",open:"開啟連結",until:"至",ongoing:"展出中",more:n=>"另有 "+n+" 場",
+  addTitle:"新增活動（存在這台裝置）",fTitle:"活動名稱",fStart:"日期",fEnd:"結束日（選填）",fPlace:"地點",fArea:"行政區",fCat:"類型",fLink:"連結（https://…）",fPrice:"票價",save:"儲存活動",saved:"已儲存。",added:"自己新增",del:"刪除",
+  shared:"新增的活動會存在這個頁面，分享給有編輯權限的人也看得到、也能新增。",local:"新增的活動只存在這個瀏覽器。",loading:"正在連線…",fail:"儲存失敗，請再試一次。",badLink:"連結必須以 https:// 開頭",
+  foot:d=>"資料更新於 "+d+"，來源為文化部藝文資料與 Culture Express Taipei（每日更新），以及台北部落格整理與手動新增的活動，每筆標註來源。出發前請向主辦單位確認時間與票務。",otherArea:"其他／不確定"}
+};
+const $=id=>document.getElementById(id);
+const st={lang:"en",when:"all",day:null,cat:"all",price:"any",area:"all",q:""};
+let FEED=[],MINE=[],GEN="",dbRef=null;
+
+function tpeToday(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());return p;}
+function addDays(iso,n){const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+function dow(iso){return new Date(iso+"T00:00:00Z").getUTCDay();}
+const TODAY=tpeToday();
+function range(){
+  if(st.day) return [st.day,st.day];
+  switch(st.when){
+    case "today":return [TODAY,TODAY];
+    case "tomorrow":{const t=addDays(TODAY,1);return [t,t];}
+    case "weekend":{const w=dow(TODAY);const sat=w===0?addDays(TODAY,-1):addDays(TODAY,(6-w));const a=sat<TODAY?TODAY:sat;return [a,addDays(sat,1)];}
+    case "week":return [TODAY,addDays(TODAY,6)];
+    case "month":return [TODAY,addDays(TODAY,29)];
+    default:return [TODAY,"9999-12-31"];
+  }
+}
+// first date of the event inside [a,b], or null
+function firstIn(e,a,b){
+  if(e.days&&e.days.length){for(const d of e.days){if(d>=a&&d<=b)return d;}return null;}
+  if(!e.start)return null;const end=e.end||e.start;
+  if(end<a||e.start>b)return null;return e.start>a?e.start:a;
+}
+function title(e){return st.lang==="zh"?(e.zh||e.en):(e.en||e.zh);}
+function altTitle(e){const t=title(e);const o=st.lang==="zh"?e.en:e.zh;return o&&o!==t?o:"";}
+function venue(e){return st.lang==="zh"?(e.venue||e.venueEn):(e.venueEn||e.venue);}
+function distName(d){if(!d)return "";return st.lang==="zh"?d:(DIST[d]||d);}
+function catName(c){const x=CATS.find(k=>k[0]===c)||CATS[CATS.length-1];return st.lang==="zh"?x[2]:x[1];}
+function fmtShort(iso){const d=new Date(iso+"T00:00:00Z");return st.lang==="zh"?(d.getUTCMonth()+1)+"/"+d.getUTCDate():d.toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"});}
+function wk(iso){const d=new Date(iso+"T00:00:00Z");return d.toLocaleDateString(st.lang==="zh"?"zh-TW":"en-US",{weekday:"short",timeZone:"UTC"});}
+function mon(iso){const d=new Date(iso+"T00:00:00Z");return st.lang==="zh"?(d.getUTCMonth()+1)+"月":d.toLocaleDateString("en-US",{month:"short",timeZone:"UTC"});}
+
+function all(){return FEED.concat(MINE);}
+function matches(e,a,b){
+  if(st.cat!=="all"&&e.cat!==st.cat)return false;
+  if(st.price==="free"&&e.free!==true)return false;
+  if(st.price==="paid"&&e.free!==false)return false;
+  if(st.area!=="all"&&(e.dist||"")!==st.area)return false;
+  if(st.q){const q=st.q.toLowerCase();const hay=[e.zh,e.en,e.venue,e.venueEn,DIST[e.dist]||"",e.dist,e.src].join(" ").toLowerCase();if(!hay.includes(q))return false;}
+  return firstIn(e,a,b)!==null;
+}
+
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;}
+
+function renderRibbon(){
+  const r=$("ribbon");r.textContent="";
+  const base=all().filter(e=>matches(e,TODAY,"9999-12-31")); // honour non-date filters
+  const counts=[];for(let i=0;i<14;i++){const d=addDays(TODAY,i);counts.push([d,base.filter(e=>firstIn(e,d,d)).length]);}
+  const max=Math.max(1,...counts.map(c=>c[1]));
+  for(const [d,n] of counts){
+    const b=el("button","day"+(dow(d)%6===0?" we":""));
+    b.setAttribute("aria-pressed",st.day===d?"true":"false");
+    b.setAttribute("aria-label",fmtShort(d)+", "+T[st.lang].found(n));
+    b.append(el("div","dw",d===TODAY?(st.lang==="zh"?"今天":"Today"):wk(d)),el("div","dn",String(Number(d.slice(8)))));
+    const bar=el("div","bar");bar.style.width=Math.max(6,Math.round(42*n/max))+"px";b.append(bar,el("div","ct",String(n)));
+    b.onclick=()=>{st.day=st.day===d?null:d;if(st.day)st.when="all";renderAll();};
+    r.append(b);
+  }
+}
+function chipRow(box,items,key){
+  box.textContent="";
+  for(const [v,label] of items){const c=el("button","chip",label);c.setAttribute("aria-pressed",(st[key]===v&&!(key==="when"&&st.day))?"true":"false");
+    c.onclick=()=>{st[key]=v;if(key==="when")st.day=null;renderAll();};box.append(c);}
+}
+function renderFilters(){
+  const L=T[st.lang];
+  chipRow($("when"),[["all",L.all],["today",L.today],["tomorrow",L.tomorrow],["weekend",L.weekend],["week",L.week],["month",L.month]],"when");
+  chipRow($("cats"),[["all",L.all]].concat(CATS.filter(c=>all().some(e=>e.cat===c[0])).map(c=>[c[0],st.lang==="zh"?c[2]:c[1]])),"cat");
+  const p=$("price");p.textContent="";for(const [v,l] of [["any",L.anyPrice],["free",L.free],["paid",L.paid]]){const o=el("option",null,l);o.value=v;p.append(o);}p.value=st.price;
+  const a=$("area");a.textContent="";const o0=el("option",null,L.anyArea);o0.value="all";a.append(o0);
+  const used=new Set(all().map(e=>e.dist).filter(Boolean));
+  for(const d of Object.keys(DIST)){if(!used.has(d))continue;const o=el("option",null,st.lang==="zh"?d:DIST[d]+" "+d);o.value=d;a.append(o);}
+  a.value=used.has(st.area)?st.area:"all";
+  $("q").placeholder=L.search;
+}
+function renderList(){
+  const L=T[st.lang];const [a,b]=range();
+  const rows=all().filter(e=>matches(e,a,b)).map(e=>[firstIn(e,a,b),e]);
+  rows.sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:((x[1].days&&x[1].days.length?0:1)-(y[1].days&&y[1].days.length?0:1))||title(x[1]).localeCompare(title(y[1])));
+  $("count").textContent=L.found(rows.length);
+  const filtered=st.when!=="all"||st.day||st.cat!=="all"||st.price!=="any"||st.area!=="all"||st.q;
+  $("reset").hidden=!filtered;$("reset").textContent=L.reset;
+  const list=$("list");list.textContent="";
+  if(!rows.length){list.append(el("div","empty",L.empty));return;}
+  for(const [d,e] of rows){
+    const card=el("article","ev");
+    const isRange=!(e.days&&e.days.length)&&e.end&&e.end!==e.start;
+    const bd=el("div","badge"+(isRange&&e.start<=d?" range":""));
+    if(isRange&&e.start<=TODAY&&d===TODAY){bd.append(el("div","m",L.ongoing),el("div","d","●"),el("div","w",L.until+" "+fmtShort(e.end)));}
+    else{bd.append(el("div","m",mon(d)),el("div","d",String(Number(d.slice(8)))),el("div","w",wk(d)));}
+    const body=el("div");
+    body.append(el("h3",null,title(e)));
+    const alt=altTitle(e);if(alt)body.append(el("div","alt",alt));
+    const meta=el("div","meta");
+    const v=venue(e);meta.append(el("span",null,"📍 "+v+(e.dist?" · "+distName(e.dist):"")));
+    if(isRange)meta.append(el("span",null,fmtShort(e.start)+" – "+fmtShort(e.end)));
+    else if(e.days&&e.days.length>1){const later=e.days.filter(x=>x>d);if(later.length)meta.append(el("span","more",L.more(later.length)+": "+later.slice(0,4).map(fmtShort).join(", ")+(later.length>4?"…":"")));}
+    body.append(meta);
+    const tags=el("div","tags");
+    tags.append(el("span","tag",catName(e.cat)));
+    if(e.free===true)tags.append(el("span","tag free",L.free));
+    else if(e.price)tags.append(el("span","tag",e.price));
+    else if(e.free===false)tags.append(el("span","tag",L.paid+(e.ticket?" · "+e.ticket:"")));
+    if(e.mine)tags.append(el("span","tag mine",L.added));
+    else if(e.src)tags.append(el("span","tag",e.src));
+    const link=el("a");link.target="_blank";link.rel="noopener noreferrer";
+    const u=e.mine?e.link:e.url;
+    if(typeof u==="string"&&/^https:\/\//i.test(u)){link.href=u;link.textContent=(e.mine?L.open:L.details)+" ↗";}
+    else{link.href="https://www.google.com/search?q="+encodeURIComponent((e.zh||e.en)+" "+(e.venue||e.venueEn||"")+(e.mine?"":" 台北"));link.textContent=L.lookup+" ↗";}
+    tags.append(link);
+    if(e.mine){const del=el("button","del",L.del);del.onclick=()=>removeMine(e.id);tags.append(del);}
+    body.append(tags);
+    card.append(bd,body);list.append(card);
+  }
+}
+function renderStatic(){
+  const L=T[st.lang];
+  document.documentElement.lang=st.lang==="zh"?"zh-Hant":"en";
+  $("sub").textContent=L.sub;
+  document.querySelectorAll("[data-i]").forEach(n=>{const k=n.getAttribute("data-i");if(typeof L[k]==="string")n.textContent=L[k];});
+  $("lang-en").setAttribute("aria-pressed",st.lang==="en");$("lang-zh").setAttribute("aria-pressed",st.lang==="zh");
+  $("foot").textContent=GEN?L.foot(GEN):"";
+  const fd=$("fdist"),keep=fd.value;fd.textContent="";const o0=el("option",null,L.otherArea);o0.value="";fd.append(o0);
+  for(const d of Object.keys(DIST)){const o=el("option",null,st.lang==="zh"?d:DIST[d]);o.value=d;fd.append(o);}fd.value=keep;
+  const fc=$("fcat"),kc=fc.value||"music";fc.textContent="";for(const c of CATS){const o=el("option",null,st.lang==="zh"?c[2]:c[1]);o.value=c[0];fc.append(o);}fc.value=kc;
+  $("storeNote").textContent=dbRef?L.shared:(dbRef===false?L.local:L.loading);
+}
+function renderAll(){renderStatic();renderFilters();renderRibbon();renderList();}
+
+// --- hand-added events ---
+function clean(x,id){
+  if(!x||typeof x!=="object")return null;
+  const s=v=>typeof v==="string"?v.slice(0,500):"";
+  const start=s(x.start);if(!/^\d{4}-\d{2}-\d{2}$/.test(start))return null;
+  let end=s(x.end);if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)end=start;
+  const cat=CATS.some(c=>c[0]===x.cat)?x.cat:"other";
+  return {id:String(id),mine:true,zh:s(x.title),en:s(x.title),venue:s(x.place),venueEn:s(x.place),dist:DIST[x.dist]?x.dist:"",start,end,days:[],cat,free:x.free===true?true:(x.free===false?false:null),price:"",link:s(x.link),src:""};
+}
+const LS="taipei-events-mine";
+function loadLocal(){try{const arr=JSON.parse(localStorage.getItem(LS)||"[]");MINE=arr.map(x=>clean(x,x.id)).filter(Boolean);}catch(e){MINE=[];}}
+function saveLocal(raw){let arr=[];try{arr=JSON.parse(localStorage.getItem(LS)||"[]");}catch(e){}arr.push(raw);localStorage.setItem(LS,JSON.stringify(arr));}
+async function removeMine(id){
+  if(dbRef){try{await dbRef.doc("added/"+id).delete();}catch(e){$("saveMsg").textContent=T[st.lang].fail;}return;}
+  try{const arr=JSON.parse(localStorage.getItem(LS)||"[]").filter(x=>x.id!==id);localStorage.setItem(LS,JSON.stringify(arr));}catch(e){}
+  loadLocal();renderAll();
+}
+let busy=false;
+$("addform").addEventListener("submit",async ev=>{
+  ev.preventDefault();if(busy)return;
+  const L=T[st.lang],f=ev.target,msg=$("saveMsg");
+  const link=f.link.value.trim();
+  if(link&&!/^https:\/\//i.test(link)){msg.textContent=L.badLink;return;}
+  const id="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const raw={id,title:f.title.value.trim(),start:f.start.value,end:f.end.value||f.start.value,place:f.place.value.trim(),dist:f.dist.value,cat:f.cat.value,link,free:f.free.value==="1"?true:(f.free.value==="0"?false:null),addedAt:new Date().toISOString()};
+  if(!clean(raw,id)||!raw.title||!raw.place)return;
+  busy=true;msg.textContent="";
+  try{
+    if(dbRef){await dbRef.doc("added/"+id).set(raw);}
+    else{saveLocal(raw);loadLocal();}
+    msg.textContent=L.saved;f.reset();renderAll();
+  }catch(e){msg.textContent=L.fail;}
+  busy=false;
+});
+
+// --- controls ---
+$("lang-en").onclick=()=>{st.lang="en";renderAll();};
+$("lang-zh").onclick=()=>{st.lang="zh";renderAll();};
+$("price").onchange=e=>{st.price=e.target.value;renderAll();};
+$("area").onchange=e=>{st.area=e.target.value;renderAll();};
+$("q").oninput=e=>{st.q=e.target.value.trim();renderRibbon();renderList();};
+$("reset").onclick=()=>{Object.assign(st,{when:"all",day:null,cat:"all",price:"any",area:"all",q:""});$("q").value="";renderAll();};
+if(/^zh/i.test(navigator.language||""))st.lang="zh";
+
+// --- load ---
+loadLocal();
+fetch("events.json").then(r=>r.json()).then(j=>{
+  GEN=typeof j.generated==="string"?j.generated:"";
+  FEED=(Array.isArray(j.events)?j.events:[]).filter(e=>e&&typeof e==="object").map(e=>Object.assign({},e,{mine:false}));
+  renderAll();
+}).catch(()=>{$("list").textContent="";$("list").append(el("div","empty","Couldn't load the event list."));});
+renderAll();
+
+dbRef=false;renderStatic();
+})();
+</script>
+</body>
+</html>
