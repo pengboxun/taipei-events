@@ -88,7 +88,7 @@ a{color:var(--accent)}
 .day__num{font-size:20px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums}
 .day__ct{font-size:11px;line-height:1.2;color:var(--ink-3);font-variant-numeric:tabular-nums}
 .day.today .day__num{text-decoration:underline 2px var(--accent);text-underline-offset:4px}
-.day--preset{width:auto;padding:0 var(--s3)}
+.day--preset{width:auto;padding:0 10px}
 .day--preset .day__num{font-size:14px;font-weight:650;white-space:nowrap}
 .day:hover{background:var(--surface-2)}
 .day[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -115,7 +115,7 @@ a{color:var(--accent)}
   display:flex;align-items:baseline;gap:var(--s2);font-size:13px;line-height:1.3;font-weight:750;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
 .group__head span{font-weight:500;color:var(--ink-3);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums}
 .group__head.is-today{color:var(--accent)}
-.list{display:grid;gap:var(--s2)}
+.list{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s2)}
 details.ongoing{margin-top:var(--s6);border-top:1px solid var(--line)}
 details.ongoing>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:var(--s3);min-height:56px;padding:var(--s3) 0;font-weight:700}
 details.ongoing>summary::-webkit-details-marker{display:none}
@@ -125,7 +125,7 @@ details.ongoing[open]>summary::after{content:"\2212"}
 .more-btn{display:block;width:100%;margin-top:var(--s3)}
 
 /* ---------- card ---------- */
-.card{position:relative;display:flex;flex-direction:column;gap:5px;padding:var(--s3) var(--s4) 0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:var(--r-md);box-shadow:var(--shadow-1);transition:box-shadow .15s ease,border-color .15s ease}
+.card{min-width:0;position:relative;display:flex;flex-direction:column;gap:5px;padding:var(--s3) var(--s4) 0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:var(--r-md);box-shadow:var(--shadow-1);transition:box-shadow .15s ease,border-color .15s ease}
 .card:hover{box-shadow:var(--shadow-2)}
 .card:has(.card__link:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .card__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:20px}
@@ -202,7 +202,7 @@ dialog::backdrop{background:rgba(20,18,16,.45)}
   .chips{flex-wrap:wrap;overflow:visible}
   .select{max-width:none}
 }
-@media (min-width:880px){.list{grid-template-columns:1fr 1fr;gap:var(--s3)}}
+@media (min-width:880px){.list{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s3)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (forced-colors:active){.dot{forced-color-adjust:none}.card{border:1px solid CanvasText}}
 </style>
@@ -275,8 +275,8 @@ const CATS=[["music","Music","音樂"],["theatre","Theatre & comedy","戲劇・�
 const CAT_IDS=CATS.map(c=>c[0]);
 const REPO="https://github.com/pengboxun/taipei-events";
 const T={
- en:{search:"Search events or venues",anyArea:"All districts",when:"When",type:"Type",today:"Today",weekend:"This weekend",week:"Next 7 days",month:"Next 30 days",all:"Anytime",free:"Free",paid:"Ticketed",unknown:"Not sure",
-  found:n=>n===1?"1 event":n+" events",reset:"Clear all",onNow:"On now: exhibitions and long runs",onNowSub:"Running for more than a week",endsSoon:"Ends soon",lastShow:"Last show",until:"Until",more:n=>"+"+n+" more date"+(n>1?"s":""),
+ en:{search:"Search events or venues",anyArea:"All districts",when:"When",type:"Type",today:"Today",weekend:"Weekend",week:"7 days",month:"30 days",all:"Any time",free:"Free",paid:"Ticketed",unknown:"Not sure",
+  weekendL:"This weekend",weekL:"Next 7 days",monthL:"Next 30 days",allL:"Any time",found:n=>n===1?"1 event":n+" events",reset:"Clear all",onNow:"On now: long runs",onNowSub:"Exhibitions and shows that run for weeks",endsSoon:"Ends soon",lastShow:"Last show",until:"Until",more:n=>"+"+n+" more date"+(n>1?"s":""),
   details:"Event page",lookup:"Search",cal:"Add to calendar",share:"Share",showMore:n=>"Show "+n+" more",added:"Added by you",del:"Remove",removed:"Removed.",undo:"Undo",copied:"Link copied",
   emptyT:"Nothing matches",emptyP:"Try a wider date range or fewer filters.",anyDay:"Any day",clear:"Clear filters",loadFail:"Couldn't load the event list.",retry:"Try again",
   updatedToday:"Updated today",updated:d=>"Updated "+d,
@@ -285,8 +285,8 @@ const T={
   fTitle:"Title *",fStart:"Date *",fEnd:"Last day",fPlace:"Venue *",fArea:"District",fCat:"Type",fLink:"Link (https://…)",fPrice:"Price",save:"Save event",saved:"Event saved on this device.",saveFail:"Couldn't save on this device.",
   suggest:"Suggest it for everyone on GitHub ↗",need:"Needed",badLink:"Links must start with https://",badEnd:"Last day can't be before the date",otherArea:"Not sure",close:"Close",
   foot:["Events come from the Ministry of Culture arts listings and Culture Express Taipei, refreshed every morning, plus Taipei blog round-ups.","Check times and tickets with the organiser before you go."]},
- zh:{search:"搜尋活動或場地",anyArea:"所有行政區",when:"時間",type:"類型",today:"今天",weekend:"這個週末",week:"未來 7 天",month:"未來 30 天",all:"不限時間",free:"免費",paid:"售票",unknown:"不確定",
-  found:n=>n+" 個活動",reset:"全部清除",onNow:"展出中：展覽與長期活動",onNowSub:"為期超過一週",endsSoon:"即將結束",lastShow:"最後一場",until:"至",more:n=>"另有 "+n+" 場",
+ zh:{search:"搜尋活動或場地",anyArea:"所有行政區",when:"時間",type:"類型",today:"今天",weekend:"週末",week:"7 天內",month:"30 天內",all:"不限",free:"免費",paid:"售票",unknown:"不確定",
+  weekendL:"這個週末",weekL:"未來 7 天",monthL:"未來 30 天",allL:"不限時間",found:n=>n+" 個活動",reset:"全部清除",onNow:"長期展演",onNowSub:"為期數週的展覽與演出",endsSoon:"即將結束",lastShow:"最後一場",until:"至",more:n=>"另有 "+n+" 場",
   details:"活動頁面",lookup:"搜尋",cal:"加入行事曆",share:"分享",showMore:n=>"再顯示 "+n+" 個",added:"自己新增",del:"刪除",removed:"已刪除。",undo:"復原",copied:"已複製連結",
   emptyT:"沒有符合的活動",emptyP:"放寬日期或減少篩選條件看看。",anyDay:"不限時間",clear:"清除篩選",loadFail:"活動清單載入失敗。",retry:"再試一次",
   updatedToday:"今天更新",updated:d=>d+" 更新",
@@ -365,7 +365,7 @@ function range(){
     default:return [st.when,st.when];
   }
 }
-function isLongRun(e){return !(e.days&&e.days.length)&&e.start&&e.end&&diff(e.start,e.end)>7;}
+function isLongRun(e){if(e.days&&e.days.length)return e.days.length>10&&diff(e.days[0],e.days[e.days.length-1])>14;return !!(e.start&&e.end&&diff(e.start,e.end)>7);}
 function firstIn(e,a,b){
   if(e.days&&e.days.length){for(const d of e.days){if(d>=a&&d<=b)return d;}return null;}
   if(!e.start)return null;const end=e.end||e.start;
@@ -474,7 +474,7 @@ function card(e,d,ongoing){
 }
 
 function single(e){if(e.days&&e.days.length)return e.days.length===1?0:1;return (!e.end||e.end===e.start)?0:2;}
-function whenLabel(){const t=L();switch(st.when){case "weekend":return t.weekend;case "week":return t.week;case "month":return t.month;case "all":return t.all;default:return longDay(st.when);}}
+function whenLabel(){const t=L();switch(st.when){case "weekend":return t.weekendL;case "week":return t.weekL;case "month":return t.monthL;case "all":return t.allL;default:return longDay(st.when);}}
 function renderResults(){
   const t=L(),box=$("results");box.textContent="";
   if(!LOADED){
