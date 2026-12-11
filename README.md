@@ -37,5 +37,6 @@ Run it locally with `python scripts/collect.py`, then open `site/index.html` thr
 ## Pictures
 
 * An event shows its own picture when its feed gives one: Culture Express Taipei's `ImageFile` and the Ministry of Culture's `imageUrl`. The picture is loaded from the source's own server and is not copied into this repo. The feeds' text is open government data; the pictures belong to the organisers, so the site only shows them next to the event they promote, linked to its page.
+* Events whose link is an OPENTIX show page get that page's poster (its `og:image`), looked up once per show at each daily update, three at a time with a pause between requests. OPENTIX's robots.txt allows this.
 * Every other event shows the picture for its category from `site/img/cat/`. Those were drawn for this site by `scripts/make_art.py` (original artwork, free to reuse). Run `python scripts/make_art.py site/img/cat` to redraw them, or drop in your own `music.svg`, `market.svg` and so on with the same names.
 * `site/feed-stats.json` is written on every update and says how many events in each source came with a picture.

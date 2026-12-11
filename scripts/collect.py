@@ -9,8 +9,10 @@ Sources:
 If a feed can't be reached, its events come from data/snapshot.json instead,
 so the site never goes blank. Standard library only.
 """
+import concurrent.futures as cf
 import datetime as dt
 import json
+import time
 import re
 import sys
 import urllib.parse
@@ -77,6 +79,58 @@ def img_of(a):
             if v.startswith("https://") and " " not in v and len(v) < 500:
                 return v
     return ""
+
+
+OPENTIX_RE = re.compile(r"^https://www\.opentix\.life/(?:program|event)/(\d{6,25})$")
+OG_RE = [re.compile(r'<meta[^>]+property=["\']og:image["\'][^>]*content=["\']([^"\']+)', re.I),
+         re.compile(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*property=["\']og:image', re.I)]
+POSTER_STATS = {"pages": 0, "found": 0, "failed": 0}
+
+
+def opentix_poster(url):
+    """The program's own picture (og:image) from its OPENTIX page. robots.txt allows crawling."""
+    time.sleep(0.3)  # keep it gentle: at most a few requests a second in total
+    req = urllib.request.Request(url, headers={"User-Agent": "taipei-events-site/1.0 (daily listing; one request per event)"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            head = r.read(200_000).decode("utf-8", "replace")
+    except Exception:
+        POSTER_STATS["failed"] += 1
+        return ""
+    for rx in OG_RE:
+        m = rx.search(head)
+        if m:
+            u = m.group(1).replace("&amp;", "&").strip()
+            if u.startswith("https://") and " " not in u and len(u) < 500:
+                return u
+    return ""
+
+
+def add_posters(events):
+    """Fill in missing pictures: first from another listing of the same OPENTIX show, then from its page."""
+    by_id = {}
+    for e in events:
+        m = OPENTIX_RE.match(e.get("url") or "")
+        if m and e.get("img"):
+            by_id.setdefault(m.group(1), e["img"])
+    todo = {}
+    for e in events:
+        m = OPENTIX_RE.match(e.get("url") or "")
+        if not m or e.get("img"):
+            continue
+        if m.group(1) in by_id:
+            e["img"] = by_id[m.group(1)]
+        else:
+            todo.setdefault(m.group(1), e["url"])
+    todo = dict(list(todo.items())[:500])
+    POSTER_STATS["pages"] = len(todo)
+    with cf.ThreadPoolExecutor(max_workers=3) as ex:
+        found = dict(zip(todo, ex.map(opentix_poster, todo.values())))
+    for e in events:
+        m = OPENTIX_RE.match(e.get("url") or "")
+        if m and not e.get("img") and found.get(m.group(1)):
+            e["img"] = found[m.group(1)]
+    POSTER_STATS["found"] = sum(1 for v in found.values() if v)
 
 
 def moc():
@@ -202,6 +256,11 @@ def main():
             e["en"] = en_title.get(e.get("zh"), "")
         if not e.get("venueEn"):
             e["venueEn"] = en_venue.get(e.get("venue"), "")
+    try:
+        add_posters(events)
+        print(f"OPENTIX posters: {POSTER_STATS}")
+    except Exception as e:
+        print(f"OPENTIX posters skipped ({e})", file=sys.stderr)
     blogs = json.loads((ROOT / "data" / "blogs.json").read_text("utf-8"))["events"]
     events += blogs + manual()
     keep = []
@@ -215,7 +274,8 @@ def main():
     OUT.write_text(json.dumps({"generated": TODAY, "events": keep}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"wrote {len(keep)} events to {OUT.relative_to(ROOT)}")
     # small report so feed changes can be checked from the live site
-    stats = {"generated": TODAY, "keys": FEED_KEYS,
+    stats = {"generated": TODAY, "keys": FEED_KEYS, "opentix_posters": POSTER_STATS,
+             "cards_with_picture": sum(1 for e in keep if e.get("img")), "cards": len(keep),
              "with_img": {src: sum(1 for e in keep if e.get("src") == src and e.get("img"))
                           for src in sorted({e.get("src", "") for e in keep})},
              "total": {src: sum(1 for e in keep if e.get("src") == src) for src in sorted({e.get("src", "") for e in keep})}}
