@@ -57,11 +57,34 @@ def https(u):
     return u if isinstance(u, str) and u.startswith("https://") else ""
 
 
+IMG_KEY = re.compile(r"image|img|pic|photo|cover|banner", re.I)
+FEED_KEYS = {}
+
+
+def img_of(a):
+    """First picture address in a feed record, as https (pages are served over https)."""
+    for k, v in a.items():
+        if not IMG_KEY.search(k):
+            continue
+        if isinstance(v, list):
+            v = next((x for x in v if isinstance(x, str)), "")
+        if isinstance(v, str):
+            v = v.strip()
+            if v.startswith("//"):
+                v = "https:" + v
+            elif v.startswith("http://"):
+                v = "https://" + v[7:]
+            if v.startswith("https://") and " " not in v and len(v) < 500:
+                return v
+    return ""
+
+
 def moc():
     seen, out = set(), []
     for lat, lon, rng in POINTS:
         q = urllib.parse.urlencode({"method": "doFindActivitiesNearBy", "lat": lat, "lon": lon, "range": rng})
         for a in get_json(MOC_URL + "?" + q):
+            FEED_KEYS.setdefault("moc", sorted(a.keys()))
             uid = a.get("UID")
             if not uid or uid in seen:
                 continue
@@ -98,7 +121,7 @@ def moc():
             out.append(dict(id="m" + uid, zh=title, en="", cat=MOC_CAT.get(str(a.get("category")), "other"),
                             venue=venue, venueEn="", dist=dist, start=start, end=end, days=days_list,
                             free=free, price=price, src=MOC_SRC, ticket=a.get("sourceWebName") or "",
-                            url=https(a.get("sourceWebPromote")) or https(a.get("webSales"))))
+                            url=https(a.get("sourceWebPromote")) or https(a.get("webSales")), img=img_of(a)))
     return out
 
 
@@ -115,6 +138,7 @@ def ce_cat(c):
 def ce():
     out = []
     for a in get_json(CE_URL):
+        FEED_KEYS.setdefault("ce", sorted(a.keys()))
         if (a.get("City") or "").replace("台", "臺") != "臺北市":
             continue
         start = day(a.get("SessionStartDate") or a.get("StartDate"))
@@ -127,7 +151,8 @@ def ce():
                         venue="", venueEn=a.get("Venue") or "", dist=area if area.endswith("區") else "",
                         start=start, end=end, days=[], free=True if "免費" in tt or "free" in tt.lower() else (False if tt else None),
                         price=(a.get("TicketPrice") or "")[:60], src=CE_SRC, ticket="",
-                        url=https(a.get("WebsiteLink")) or https(a.get("TicketPurchaseLink")) or https(a.get("RelatedLink"))))
+                        url=https(a.get("WebsiteLink")) or https(a.get("TicketPurchaseLink")) or https(a.get("RelatedLink")),
+                        img=img_of(a)))
     return out
 
 
@@ -147,7 +172,8 @@ def manual():
                         cat=m.get("cat") if m.get("cat") in CATS else "other",
                         venue=m.get("place", ""), venueEn=m.get("place_en", ""), dist=m.get("dist", ""),
                         start=start, end=max(end, start), days=[], free=m.get("free"),
-                        price=str(m.get("price") or "")[:60], src="Added by hand", ticket="", url=https(m.get("url"))))
+                        price=str(m.get("price") or "")[:60], src="Added by hand", ticket="", url=https(m.get("url")),
+                        img=https(m.get("img"))))
     return out
 
 
@@ -184,6 +210,12 @@ def main():
         keep.append(e)
     OUT.write_text(json.dumps({"generated": TODAY, "events": keep}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"wrote {len(keep)} events to {OUT.relative_to(ROOT)}")
+    # small report so feed changes can be checked from the live site
+    stats = {"generated": TODAY, "keys": FEED_KEYS,
+             "with_img": {src: sum(1 for e in keep if e.get("src") == src and e.get("img"))
+                          for src in sorted({e.get("src", "") for e in keep})},
+             "total": {src: sum(1 for e in keep if e.get("src") == src) for src in sorted({e.get("src", "") for e in keep})}}
+    (ROOT / "site" / "feed-stats.json").write_text(json.dumps(stats, ensure_ascii=False, indent=1), "utf-8")
 
 
 if __name__ == "__main__":
