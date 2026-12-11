@@ -17,6 +17,8 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+import zipfile
+from io import BytesIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +87,7 @@ OPENTIX_RE = re.compile(r"^https://www\.opentix\.life/(?:program|event)/(\d{6,25
 OG_RE = [re.compile(r'<meta[^>]+property=["\']og:image["\'][^>]*content=["\']([^"\']+)', re.I),
          re.compile(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*property=["\']og:image', re.I)]
 POSTER_STATS = {"pages": 0, "found": 0, "failed": 0}
+SOURCE_STATS = {}
 
 
 def opentix_poster(url):
@@ -214,6 +217,139 @@ def ce():
     return out
 
 
+# ---------- more official sources ----------
+TT_SRC = "Taipei Travel"
+TA_SRC = "Taiwan Tourism"
+TT_URL = "https://www.travel.taipei/open-api/{lang}/Events/{kind}?page={page}"
+TA_URL = "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Event-json.zip"
+ADDR_DIST = re.compile(r"[臺台]北市\s*(\S{1,3}區)")
+HORIZON = (dt.date.fromisoformat(TODAY) + dt.timedelta(days=120)).isoformat()
+WORD_CAT = (("音樂", "music"), ("演唱", "music"), ("concert", "music"), ("music", "music"), ("爵士", "music"),
+            ("市集", "market"), ("market", "market"), ("展", "exhibition"), ("exhibit", "exhibition"),
+            ("馬拉松", "sports"), ("路跑", "sports"), ("運動", "sports"), ("球", "sports"), ("marathon", "sports"),
+            ("親子", "family"), ("兒童", "family"), ("講座", "talk"), ("論壇", "talk"), ("舞", "dance"),
+            ("劇", "theatre"), ("戲", "theatre"), ("電影", "other"), ("影展", "other"),
+            ("節", "festival"), ("燈", "festival"), ("跨年", "festival"), ("祭", "festival"), ("festival", "festival"))
+
+
+def word_cat(*texts, default="other"):
+    t = " ".join(x for x in texts if isinstance(x, str)).lower()
+    for w, c in WORD_CAT:
+        if w in t:
+            return c
+    return default
+
+
+def get_raw(url, headers=None, timeout=90):
+    req = urllib.request.Request(url, headers={"User-Agent": "taipei-events-site/1.0", **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def in_window(start, end):
+    return bool(start) and (end or start) >= TODAY and start <= HORIZON
+
+
+def taipei_travel():
+    """Taipei City Government's travel site: festivals, activities and the event calendar (zh and en)."""
+    out, en_names = {}, {}
+    for kind in ("Activity", "Calendar"):
+        for lang in ("en", "zh-tw"):
+            for page in range(1, 21):
+                try:
+                    d = json.loads(get_raw(TT_URL.format(lang=lang, kind=kind, page=page),
+                                           {"Accept": "application/json"}).decode("utf-8-sig"))
+                except Exception as err:
+                    SOURCE_STATS.setdefault("Taipei Travel errors", []).append(f"{kind}/{lang}/{page}: {str(err)[:120]}")
+                    break
+                rows = d.get("data") or []
+                if rows:
+                    FEED_KEYS.setdefault("taipei_travel", sorted(rows[0].keys()))
+                for a in rows:
+                    key = f"{kind}-{a.get('id')}"
+                    if lang == "en":
+                        en_names[key] = (a.get("title") or "").strip()
+                        continue
+                    start, end = day(a.get("begin") or a.get("posted")), day(a.get("end"))
+                    if not a.get("begin"):
+                        continue  # news items without a date are not events
+                    end = end or start
+                    if not in_window(start, end):
+                        continue
+                    addr = a.get("address") or ""
+                    m = ADDR_DIST.search(addr)
+                    files = a.get("files") or []
+                    pic = next((f.get("src") for f in files if isinstance(f, dict) and https(f.get("src") or "")), "")
+                    out[key] = dict(id="t" + key, zh=(a.get("title") or "").strip(), en="",
+                                    cat=word_cat(a.get("title"), a.get("description"), default="festival"),
+                                    venue="", venueEn="", dist=(m.group(1).replace("台", "臺") if m else ""),
+                                    start=start, end=max(end, start), days=[], free=None, price="",
+                                    src=TT_SRC, ticket="", url=https(a.get("url")), img=pic)
+                if len(rows) < 30:
+                    break
+    for key, e in out.items():
+        e["en"] = en_names.get(key, "")
+    return list(out.values())
+
+
+def deep(o, *names):
+    """First value found under any of these keys, searching nested dicts and lists."""
+    if isinstance(o, dict):
+        for n in names:
+            if n in o and o[n] not in (None, "", [], {}):
+                return o[n]
+        for v in o.values():
+            r = deep(v, *names)
+            if r is not None:
+                return r
+    elif isinstance(o, list):
+        for v in o:
+            r = deep(v, *names)
+            if r is not None:
+                return r
+    return None
+
+
+def taiwan_tourism():
+    """Tourism Administration's national event list, kept to Taipei City."""
+    z = zipfile.ZipFile(BytesIO(get_raw(TA_URL, timeout=180)))
+    name = next(n for n in z.namelist() if n.lower().endswith(".json"))
+    data = json.loads(z.read(name).decode("utf-8-sig"))
+    rows = deep(data, "Events", "Event", "Infos", "Info") or []
+    if isinstance(rows, dict):
+        rows = deep(rows, "Event", "Info") or []
+    out = []
+    for a in rows if isinstance(rows, list) else []:
+        if not isinstance(a, dict):
+            continue
+        FEED_KEYS.setdefault("taiwan_tourism", sorted(a.keys()))
+        if "臺北市" not in json.dumps(a.get("LocatedCities") or deep(a, "City", "Region") or "", ensure_ascii=False):
+            continue
+        start = day(str(deep(a, "StartDateTime", "Start", "StartTime") or ""))
+        end = day(str(deep(a, "EndDateTime", "End", "EndTime") or "")) or start
+        if not in_window(start, end):
+            continue
+        title = str(deep(a, "EventName", "Name") or "").strip()
+        if not title:
+            continue
+        addr = json.dumps(deep(a, "PostalAddress", "Address", "Location") or "", ensure_ascii=False)
+        m = ADDR_DIST.search(addr)
+        imgs = deep(a, "Images", "Picture") or []
+        pic = https(str(deep(imgs, "URL", "Url", "PictureUrl1") or "")) if not isinstance(imgs, str) else https(imgs)
+        venue = deep(a, "Location", "LocationName")
+        out.append(dict(id="a" + str(deep(a, "EventID", "Id", "ID") or len(out)), zh=title, en="",
+                        cat=word_cat(title, json.dumps(a.get("EventClasses") or "", ensure_ascii=False), default="festival"),
+                        venue=venue if isinstance(venue, str) else "", venueEn="",
+                        dist=(m.group(1).replace("台", "臺") if m else ""), start=start, end=max(end, start), days=[],
+                        free=None, price="", src=TA_SRC, ticket="",
+                        url=https(str(deep(a, "WebsiteURL", "Website") or "")), img=pic))
+    return out
+
+
+def norm_title(t):
+    return re.sub(r"[\s\W_]+", "", (t or "").lower())
+
+
 def manual():
     try:
         data = json.loads((ROOT / "data" / "manual.json").read_text("utf-8"))
@@ -256,6 +392,21 @@ def main():
             e["en"] = en_title.get(e.get("zh"), "")
         if not e.get("venueEn"):
             e["venueEn"] = en_venue.get(e.get("venue"), "")
+    # extra official sources: skip anything already listed under the same name
+    seen = {norm_title(e.get("zh")) for e in events} | {norm_title(e.get("en")) for e in events}
+    seen.discard("")
+    for name, fn in (("Taipei Travel", taipei_travel), ("Taiwan Tourism", taiwan_tourism)):
+        try:
+            got = fn()
+            new = [e for e in got if norm_title(e["zh"]) not in seen and norm_title(e["en"]) not in seen]
+            for e in new:
+                seen.add(norm_title(e["zh"]))
+            events += new
+            print(f"{name}: {len(got)} events, {len(new)} new")
+            SOURCE_STATS[name] = {"found": len(got), "added": len(new)}
+        except Exception as e:
+            print(f"{name}: skipped ({e})", file=sys.stderr)
+            SOURCE_STATS[name] = {"error": str(e)[:200]}
     try:
         add_posters(events)
         print(f"OPENTIX posters: {POSTER_STATS}")
@@ -274,7 +425,7 @@ def main():
     OUT.write_text(json.dumps({"generated": TODAY, "events": keep}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"wrote {len(keep)} events to {OUT.relative_to(ROOT)}")
     # small report so feed changes can be checked from the live site
-    stats = {"generated": TODAY, "keys": FEED_KEYS, "opentix_posters": POSTER_STATS,
+    stats = {"generated": TODAY, "keys": FEED_KEYS, "opentix_posters": POSTER_STATS, "extra_sources": SOURCE_STATS,
              "cards_with_picture": sum(1 for e in keep if e.get("img")), "cards": len(keep),
              "with_img": {src: sum(1 for e in keep if e.get("src") == src and e.get("img"))
                           for src in sorted({e.get("src", "") for e in keep})},
