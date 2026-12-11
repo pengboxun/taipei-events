@@ -33,3 +33,9 @@ The "Add an event" form on the page itself saves to that visitor's browser only.
 * `.github/workflows/pages.yml` runs the collector and publishes `site/` to GitHub Pages on every push, every day, and on demand from the Actions tab.
 
 Run it locally with `python scripts/collect.py`, then open `site/index.html` through any static server, for example `python -m http.server -d site`.
+
+## Pictures
+
+* An event shows its own picture when its feed gives one: Culture Express Taipei's `ImageFile` and the Ministry of Culture's `imageUrl`. The picture is loaded from the source's own server and is not copied into this repo. The feeds' text is open government data; the pictures belong to the organisers, so the site only shows them next to the event they promote, linked to its page.
+* Every other event shows the picture for its category from `site/img/cat/`. Those were drawn for this site by `scripts/make_art.py` (original artwork, free to reuse). Run `python scripts/make_art.py site/img/cat` to redraw them, or drop in your own `music.svg`, `market.svg` and so on with the same names.
+* `site/feed-stats.json` is written on every update and says how many events in each source came with a picture.

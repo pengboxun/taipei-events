@@ -128,6 +128,10 @@ details.ongoing[open]>summary::after{content:"\2212"}
 .card{min-width:0;position:relative;display:flex;flex-direction:column;gap:5px;padding:var(--s3) var(--s4) 0;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:var(--r-md);box-shadow:var(--shadow-1);transition:box-shadow .15s ease,border-color .15s ease}
 .card:hover{box-shadow:var(--shadow-2)}
 .card:has(.card__link:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.card__main{display:flex;gap:var(--s3);align-items:flex-start;min-width:0}
+.card__text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+.card__img{flex:0 0 auto;width:84px;height:84px;margin-top:2px;border-radius:var(--r-sm);object-fit:cover;background:var(--surface-2);border:1px solid var(--line)}
+@media (min-width:880px){.card__img{width:104px;height:104px}}
 .card__top{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:20px}
 .cat{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;line-height:1.35;font-weight:700;letter-spacing:.02em;color:var(--c)}
 .badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -433,6 +437,14 @@ function renderArea(){
 // ----- render: cards -----
 function searchURL(e){return "https://www.google.com/search?q="+encodeURIComponent((e.zh||e.en)+" "+(e.venue||e.venueEn||"")+(e.mine?"":" 台北"));}
 function eventURL(e){const u=e.mine?e.link:e.url;return (typeof u==="string"&&/^https:\/\//i.test(u))?u:"";}
+function catArt(e){return "img/cat/"+(CAT_IDS.includes(e.cat)?e.cat:"other")+".svg";}
+function cardImg(e){
+  const im=el("img","card__img");im.alt="";im.loading="lazy";im.decoding="async";im.referrerPolicy="no-referrer";
+  const own=(!e.mine&&typeof e.img==="string"&&/^https:\/\//i.test(e.img))?e.img:"";
+  im.src=own||catArt(e);
+  if(own)im.onerror=()=>{im.onerror=null;im.src=catArt(e);};
+  return im;
+}
 function card(e,d,ongoing){
   const t=L();
   const c=el("article","card");c.dataset.cat=CAT_IDS.includes(e.cat)?e.cat:"other";
@@ -445,22 +457,25 @@ function card(e,d,ongoing){
   if(e.mine)badges.append(el("span","pill pill--hot",t.added));
   if(e.free===true)badges.append(el("span","pill pill--free",t.free));
   else if(e.price&&String(e.price).length<=18)badges.append(el("span","pill",e.price));
-  top.append(badges);c.append(top);
+  top.append(badges);
+  const main=el("div","card__main"),txt=el("div","card__text");main.append(txt);c.append(main);
+  txt.append(top);
 
   const h=el("h3","card__title");const tt=title(e);if(isZh(tt))h.lang="zh-Hant";
   const a=el("a","card__link",tt);const u=eventURL(e);a.href=u||searchURL(e);a.target="_blank";a.rel="noopener noreferrer";
   a.setAttribute("aria-label",tt+", "+(ongoing?t.until+" "+fmtShort(last):longDay(d))+", "+venue(e));
-  h.append(a);c.append(h);
-  const alt=altTitle(e);if(alt){const p=el("p","card__alt",alt);if(isZh(alt))p.lang="zh-Hant";c.append(p);}
+  h.append(a);txt.append(h);
+  const alt=altTitle(e);if(alt){const p=el("p","card__alt",alt);if(isZh(alt))p.lang="zh-Hant";txt.append(p);}
 
   const meta=el("p","card__meta");const v=venue(e);const vs=el("span","venue",v);if(isZh(v))vs.lang="zh-Hant";meta.append(vs);
   if(e.dist){meta.append(el("span","sep","·"),el("span",null,distName(e.dist)));}
-  c.append(meta);
+  txt.append(meta);
   let dates="";
   if(ongoing)dates=t.until+" "+fmtShort(last);
   else if(e.days&&e.days.length>1){const later=e.days.filter(x=>x>d);if(later.length)dates=t.more(later.length)+": "+later.slice(0,3).map(fmtShort).join(", ")+(later.length>3?"…":"");}
   else if(!(e.days&&e.days.length)&&e.end&&e.end!==e.start)dates=fmtShort(e.start)+" – "+fmtShort(e.end);
-  if(dates)c.append(el("p","card__dates",dates));
+  if(dates)txt.append(el("p","card__dates",dates));
+  main.append(cardImg(e));
 
   const foot=el("div","card__foot");
   const srcTxt=e.mine?"":[e.ticket,shortSrc(e.src)].filter(Boolean).join(" · ");

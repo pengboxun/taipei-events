@@ -85,6 +85,10 @@ def moc():
         q = urllib.parse.urlencode({"method": "doFindActivitiesNearBy", "lat": lat, "lon": lon, "range": rng})
         for a in get_json(MOC_URL + "?" + q):
             FEED_KEYS.setdefault("moc", sorted(a.keys()))
+            raw = a.get("imageUrl")
+            samp = FEED_KEYS.setdefault("moc_imageUrl_samples", [])
+            if len(samp) < 8 and raw not in samp:
+                samp.append(raw)
             uid = a.get("UID")
             if not uid or uid in seen:
                 continue
