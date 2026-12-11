@@ -406,9 +406,10 @@ def main():
         if not e.get("venueEn"):
             e["venueEn"] = en_venue.get(e.get("venue"), "")
     # extra official sources: skip anything already listed under the same name
-    seen = {norm_title(e.get("zh")) for e in events} | {norm_title(e.get("en")) for e in events}
+    listed = events + json.loads((ROOT / "data" / "blogs.json").read_text("utf-8"))["events"] + manual()
+    seen = {norm_title(e.get("zh")) for e in listed} | {norm_title(e.get("en")) for e in listed}
     seen.discard("")
-    seen_urls = {e.get("url") for e in events if e.get("url")}
+    seen_urls = {e.get("url") for e in listed if e.get("url")}
     for name, fn in (("Taipei Travel", taipei_travel), ("Taiwan Tourism", taiwan_tourism)):
         try:
             got = fn()
