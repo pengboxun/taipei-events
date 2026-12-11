@@ -227,16 +227,18 @@ HORIZON = (dt.date.fromisoformat(TODAY) + dt.timedelta(days=120)).isoformat()
 WORD_CAT = (("音樂", "music"), ("演唱", "music"), ("concert", "music"), ("music", "music"), ("爵士", "music"),
             ("市集", "market"), ("market", "market"), ("展", "exhibition"), ("exhibit", "exhibition"),
             ("馬拉松", "sports"), ("路跑", "sports"), ("運動", "sports"), ("球", "sports"), ("marathon", "sports"),
-            ("親子", "family"), ("兒童", "family"), ("講座", "talk"), ("論壇", "talk"), ("舞", "dance"),
+            ("親子", "family"), ("兒童", "family"), ("講座", "talk"), ("講堂", "talk"), ("耶誕", "festival"), ("聖誕", "festival"), ("論壇", "talk"), ("舞", "dance"),
             ("劇", "theatre"), ("戲", "theatre"), ("電影", "other"), ("影展", "other"),
             ("節", "festival"), ("燈", "festival"), ("跨年", "festival"), ("祭", "festival"), ("festival", "festival"))
 
 
 def word_cat(*texts, default="other"):
-    t = " ".join(x for x in texts if isinstance(x, str)).lower()
-    for w, c in WORD_CAT:
-        if w in t:
-            return c
+    """Category from the title first, then from the longer text."""
+    for t in texts:
+        t = (t if isinstance(t, str) else "").lower()
+        for w, c in WORD_CAT:
+            if w in t:
+                return c
     return default
 
 
@@ -277,7 +279,7 @@ def taipei_travel():
                     if not in_window(start, end):
                         continue
                     addr = a.get("address") or ""
-                    m = ADDR_DIST.search(addr)
+                    m = ADDR_DIST.search(addr) or ADDR_DIST.search("臺北市" + (a.get("distric") or ""))
                     files = a.get("files") or []
                     pic = next((f.get("src") for f in files if isinstance(f, dict) and https(f.get("src") or "")), "")
                     out[key] = dict(id="t" + key, zh=(a.get("title") or "").strip(), en="",
@@ -347,7 +349,18 @@ def taiwan_tourism():
 
 
 def norm_title(t):
-    return re.sub(r"[\s\W_]+", "", (t or "").lower())
+    t = (t or "").lower().replace("台", "臺")
+    t = re.sub(r"20\d\d", "", t)
+    return re.sub(r"[\s\W_]+", "", t)
+
+
+def is_dupe(e, seen):
+    for n in (norm_title(e.get("zh")), norm_title(e.get("en"))):
+        if len(n) < 4:
+            continue
+        if n in seen or any(len(x) >= 4 and (x in n or n in x) for x in seen):
+            return True
+    return False
 
 
 def manual():
@@ -395,12 +408,17 @@ def main():
     # extra official sources: skip anything already listed under the same name
     seen = {norm_title(e.get("zh")) for e in events} | {norm_title(e.get("en")) for e in events}
     seen.discard("")
+    seen_urls = {e.get("url") for e in events if e.get("url")}
     for name, fn in (("Taipei Travel", taipei_travel), ("Taiwan Tourism", taiwan_tourism)):
         try:
             got = fn()
-            new = [e for e in got if norm_title(e["zh"]) not in seen and norm_title(e["en"]) not in seen]
-            for e in new:
-                seen.add(norm_title(e["zh"]))
+            new = []
+            for e in got:
+                if not is_dupe(e, seen) and e["url"] not in seen_urls:
+                    new.append(e)
+                    seen.add(norm_title(e["zh"]))
+                    if e["url"]:
+                        seen_urls.add(e["url"])
             events += new
             print(f"{name}: {len(got)} events, {len(new)} new")
             SOURCE_STATS[name] = {"found": len(got), "added": len(new)}
